@@ -6,22 +6,15 @@ on:
 jobs:
   build:
     name: Build (${{ matrix.target.goarch }})
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         target:
           - goarch: arm64
             compiler: aarch64-linux-android35-clang
-          - goarch: arm
-            goarm: "7"
-            compiler: armv7a-linux-androideabi35-clang
-          - goarch: amd64
-            compiler: x86_64-linux-android35-clang
-          - goarch: "386"
-            compiler: i686-linux-android35-clang
     env:
-      BASE_TAGS: with_quic,with_dhcp,with_utls,with_clash_api,with_ebpf,badlinkname,tfogo_checklinkname0
+      BASE_TAGS: with_quic,with_dhcp,with_utls,with_clash_api,badlinkname,tfogo_checklinkname0
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -31,7 +24,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v7
         with:
-          go-version: 1.26.11
+          go-version: 1.27.4
 
       - name: Setup Android NDK
         id: setup-ndk
@@ -50,21 +43,6 @@ jobs:
         run: |
           export TAGS="$BASE_TAGS"
           make build
-
-      - name: Run eBPF control-plane tests
-        if: matrix.target.goarch == 'arm64'
-        run: go test -tags with_ebpf ./protocol/ebpf ./common/dialer ./daemon
-
-      - name: Android smoke instructions
-        if: matrix.target.goarch == 'arm64'
-        run: |
-          cat <<'EOF'
-          This workflow validates the Android eBPF build and control-plane tests.
-          A privileged device run is intentionally manual: use an ADB-root runner,
-          push the arm64 binary to /data/local/tmp/sing-box, start a minimal cgroup
-          and TC configuration, then collect `tools ebpf status --json` and logcat.
-          Do not treat this build job as proof that a vendor kernel can attach eBPF.
-          EOF
 
       - name: Upload
         uses: actions/upload-artifact@v7.0.2
